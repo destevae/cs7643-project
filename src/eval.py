@@ -17,7 +17,7 @@ args = ap.parse_args()
 tok = AutoTokenizer.from_pretrained(MODEL)
 tok.pad_token = tok.eos_token
 tok.padding_side = "left"
-model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16, device_map="auto")
+model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.dfloat16, device_map="auto")
 
 def generate(prompts, n):
     texts = [tok.apply_chat_template([{"role": "user", "content": p}],
