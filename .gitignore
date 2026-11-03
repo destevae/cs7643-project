@@ -3,3 +3,4 @@ adapters/
 results/
 __pycache__/
 *.pyc
+logs/

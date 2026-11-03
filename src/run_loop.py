@@ -1,0 +1,44 @@
+# src/run_loop.py  -- recursive self-training on Set B
+# Each round: generation g samples a pool (make_pool.py), then a fresh LoRA on the base model is
+# trained on it (train_lora.py), and that adapter is generation g+1. Gen 0 is the base model.
+# After the last round, the final generation samples one more pool so it gets measured too.
+#   python run_loop.py --rounds 5 --n 5 --strategy none
+# Every step is skipped if its output already exists, so rerunning the same command continues.
+import os, sys, json, argparse, subprocess
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--rounds", type=int, default=5)
+ap.add_argument("--n", type=int, default=5)          # samples per problem
+ap.add_argument("--strategy", choices=["none", "exec"], default="none")
+ap.add_argument("--run", default=None)               # output folder name, defaults to the strategy
+ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + g
+args = ap.parse_args()
+run = args.run or args.strategy
+n_set_b = len(json.load(open("data/split.json"))["set_B"])
+
+def step(*cmd):
+    # separate process per step, so vLLM's GPU memory is freed before training starts
+    print(">>", " ".join(cmd), flush=True)
+    subprocess.run([sys.executable, *cmd], check=True)
+
+def pool_done(g):
+    p = f"pools/{run}/gen{g}_setB_summary.json"
+    return os.path.exists(p) and json.load(open(p))["problems"] == n_set_b
+
+for g in range(args.rounds + 1):
+    adapter = f"adapters/{run}/gen{g}" if g > 0 else None
+    if not pool_done(g):
+        step("make_pool.py", "--gen", str(g), "--run", run, "--n", str(args.n),
+             "--seed", str(args.seed + g), *(["--adapter", adapter] if adapter else []))
+    if g == args.rounds:
+        break
+    nxt = f"adapters/{run}/gen{g + 1}"
+    if not os.path.exists(f"{nxt}/train_config.json"):
+        step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
+             "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g))
+
+print(f"\n{run}: Set B pool results per generation")
+for g in range(args.rounds + 1):
+    s = json.load(open(f"pools/{run}/gen{g}_setB_summary.json"))
+    print(f"  gen {g}: sample pass rate {s['sample_pass_rate']:.3f}, "
+          f"problems with a pass {s['problems_with_a_pass']}/{s['problems']}")
