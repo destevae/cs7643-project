@@ -12,9 +12,12 @@ ap.add_argument("--n", type=int, default=5)          # samples per problem
 ap.add_argument("--strategy", choices=["none", "exec"], default="none")
 ap.add_argument("--run", default=None)               # output folder name, defaults to the strategy
 ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + g
+ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
 args = ap.parse_args()
 run = args.run or args.strategy
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
+if args.limit:
+    n_set_b = min(n_set_b, args.limit)
 
 def step(*cmd):
     # separate process per step, so vLLM's GPU memory is freed before training starts
@@ -29,7 +32,8 @@ for g in range(args.rounds + 1):
     adapter = f"adapters/{run}/gen{g}" if g > 0 else None
     if not pool_done(g):
         step("make_pool.py", "--gen", str(g), "--run", run, "--n", str(args.n),
-             "--seed", str(args.seed + g), *(["--adapter", adapter] if adapter else []))
+             "--seed", str(args.seed + g), *(["--adapter", adapter] if adapter else []),
+             *(["--limit", str(args.limit)] if args.limit else []))
     if g == args.rounds:
         break
     nxt = f"adapters/{run}/gen{g + 1}"
