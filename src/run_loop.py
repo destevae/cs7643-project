@@ -1,7 +1,8 @@
 # src/run_loop.py  -- recursive self-training on Set B
 # Each round: generation g samples a pool (make_pool.py), then a fresh LoRA on the base model is
 # trained on it (train_lora.py), and that adapter is generation g+1. Gen 0 is the base model.
-# After the last round, the final generation samples one more pool so it gets measured too.
+# After the last round, the final generation samples one more pool so it gets measured too,
+# then eval.py scores every generation on the held-out sets (results/<run>/metrics.json).
 #   python run_loop.py --rounds 5 --n 5 --strategy none
 # Every step is skipped if its output already exists, so rerunning the same command continues.
 import os, sys, json, argparse, subprocess
@@ -13,6 +14,7 @@ ap.add_argument("--strategy", choices=["none", "exec"], default="none")
 ap.add_argument("--run", default=None)               # output folder name, defaults to the strategy
 ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + g
 ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
+ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
 args = ap.parse_args()
 run = args.run or args.strategy
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
@@ -46,3 +48,7 @@ for g in range(args.rounds + 1):
     s = json.load(open(f"pools/{run}/gen{g}_setB_summary.json"))
     print(f"  gen {g}: sample pass rate {s['sample_pass_rate']:.3f}, "
           f"problems with a pass {s['problems_with_a_pass']}/{s['problems']}")
+
+if not args.skip_eval:                               # skips anything already saved in results/
+    step("eval.py", "--run", run, "--n", str(args.n), "--seed", str(args.seed),
+         *(["--limit", str(args.limit)] if args.limit else []))

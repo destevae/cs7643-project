@@ -19,6 +19,7 @@ module load anaconda3
 eval "$(conda shell.bash hook)"
 conda activate "${CONDA_ENV:-$HOME/scratch/envs/collapse-vllm}"
 export HF_HOME="${HF_HOME:-$HOME/scratch/hf_cache}"
+export VLLM_WORKER_MULTIPROC_METHOD=spawn   # fork crashes: CUDA is already initialized in the parent
 
 cd "$SLURM_SUBMIT_DIR"
 nvidia-smi --query-gpu=name,memory.total --format=csv

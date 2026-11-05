@@ -1,71 +1,98 @@
-# src/eval.py  -- Model 0 evaluation, saves after every batch and resumes on rerun
-import os, json, argparse, torch
+# src/eval.py  -- held-out eval (HumanEval + MBPP test) of every generation in a run
+#   python eval.py --run none               # gen 0 plus every finished adapter
+#   python eval.py --run none --gens 0 3    # only these generations
+#   python eval.py --run smoke --limit 10   # first N problems of each set
+# Samples go to results/<run>/gen<g>_<set>.jsonl and pass@k to results/<run>/metrics.json.
+# Saves after every chunk, so rerunning the same command continues. Needs the vLLM env.
+import os, re, glob, json, argparse, functools
 from concurrent.futures import ThreadPoolExecutor
 from datasets import load_dataset
-from transformers import AutoTokenizer, AutoModelForCausalLM
-from prompts import MODEL, mbpp_prompt, humaneval_prompt
+from prompts import mbpp_prompt, humaneval_prompt
 from extract import extract_code
 from sandbox import run_tests
 from metrics import mean_pass_at_k
+from vllm_gen import load_engine, generate
 
-ap = argparse.ArgumentParser()
-ap.add_argument("--limit", type=int, default=None)   # use 5 for a smoke test
-ap.add_argument("--n", type=int, default=10)         # samples per problem
-ap.add_argument("--bs", type=int, default=4)         # problems per batch
-args = ap.parse_args()
+engine = functools.cache(lambda: load_engine(lora=True))   # only start vLLM if there is work to do
 
-tok = AutoTokenizer.from_pretrained(MODEL)
-tok.pad_token = tok.eos_token
-tok.padding_side = "left"
-model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.dfloat16, device_map="auto")
+def finished_gens(run):
+    # train_config.json is written last by train_lora.py, so half-trained adapters don't count
+    paths = glob.glob(f"adapters/{run}/gen*/train_config.json")
+    return sorted([0] + [int(re.search(r"gen(\d+)/train_config", p).group(1)) for p in paths])
 
-def generate(prompts, n):
-    texts = [tok.apply_chat_template([{"role": "user", "content": p}],
-             tokenize=False, add_generation_prompt=True) for p in prompts]
-    inp = tok(texts, return_tensors="pt", padding=True, add_special_tokens=False).to(model.device)
-    with torch.no_grad():
-        out = model.generate(**inp, do_sample=True, temperature=0.8, top_p=0.95,
-                             max_new_tokens=512, num_return_sequences=n,
-                             pad_token_id=tok.eos_token_id)
-    dec = tok.batch_decode(out[:, inp.input_ids.shape[1]:], skip_special_tokens=True)
-    return [dec[i * n:(i + 1) * n] for i in range(len(prompts))]
-
-def evaluate(name, exs, make_prompt, make_program):
-    path = f"results/gen0_{name}_samples.jsonl"
+def evaluate(path, g, adapter, exs, make_prompt, make_program, args):
     done = {}
-    if os.path.exists(path):                      # resume: load finished problems
+    if os.path.exists(path):                         # resume: load finished problems
         for l in open(path):
             r = json.loads(l)
             done[r["problem_id"]] = r
-        print(f"{name}: resuming, {len(done)} already done", flush=True)
+        print(f"{path}: resuming, {len(done)} already done", flush=True)
     todo = [e for e in exs if e["id"] not in done]
     with open(path, "a") as f:
-        for i in range(0, len(todo), args.bs):
-            batch = todo[i:i + args.bs]
-            outs = generate([make_prompt(e) for e in batch], args.n)
-            for e, samples in zip(batch, outs):
-                codes = [extract_code(s) for s in samples]
-                with ThreadPoolExecutor(8) as pool:
-                    passed = list(pool.map(lambda c: run_tests(*make_program(e, c)), codes))
-                r = {"problem_id": e["id"], "raw": samples, "code": codes, "passed": passed}
+        for i in range(0, len(todo), args.chunk):
+            batch = todo[i:i + args.chunk]
+            prompts = [make_prompt(e) for e in batch]
+            # lora_id=g: vLLM caches adapters by id, so a shared id would reuse the first adapter
+            outs = generate(engine(), prompts, args.n, adapter, args.seed, lora_id=g or 1)
+            jobs = [make_program(e, extract_code(s)) for e, samples in zip(batch, outs) for s in samples]
+            with ThreadPoolExecutor(8) as pool:
+                passed = list(pool.map(lambda j: run_tests(*j), jobs))
+            for k, (e, samples) in enumerate(zip(batch, outs)):
+                sl = slice(k * args.n, (k + 1) * args.n)
+                r = {"problem_id": e["id"], "raw": samples,
+                     "code": [extract_code(s) for s in samples], "passed": passed[sl]}
                 f.write(json.dumps(r) + "\n")
-                f.flush()                          # checkpoint after every problem
                 done[e["id"]] = r
-            print(f"{name}: {len(done)}/{len(exs)}", flush=True)
-    res = {pid: r["passed"] for pid, r in done.items()}
-    return {"pass@1": mean_pass_at_k(res, 1), f"pass@{args.n}": mean_pass_at_k(res, args.n)}
+            f.flush()                                # checkpoint after every chunk
+            print(f"{path}: {len(done)}/{len(exs)}", flush=True)
+    res = {e["id"]: done[e["id"]]["passed"] for e in exs}   # ignore rows outside --limit
+    return {"problems": len(res), "pass@1": mean_pass_at_k(res, 1),
+            f"pass@{args.n}": mean_pass_at_k(res, args.n)}
 
-he = load_dataset("openai/openai_humaneval")["test"]
-he = [dict(e, id=e["task_id"]) for e in he][:args.limit]
-mb = load_dataset("google-research-datasets/mbpp", "full")["test"]
-mb = [dict(e, id=e["task_id"]) for e in mb][:args.limit]
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run", default="none")             # same name as run_loop.py's --run
+    ap.add_argument("--gens", type=int, nargs="+", default=None)   # default: all finished generations
+    ap.add_argument("--limit", type=int, default=None)   # first N problems of each set
+    ap.add_argument("--n", type=int, default=5)          # samples per problem
+    ap.add_argument("--chunk", type=int, default=64)     # problems per vLLM call / checkpoint
+    ap.add_argument("--seed", type=int, default=0)       # same seed for every generation
+    args = ap.parse_args()
 
-metrics = {}
-metrics["humaneval"] = evaluate("humaneval", he, humaneval_prompt,
-    lambda e, c: (e["prompt"] + "\n" + c, e["test"] + f"\ncheck({e['entry_point']})"))
-json.dump(metrics, open("results/gen0_metrics.json", "w"), indent=2)   # save partial summary
+    gens = args.gens if args.gens is not None else finished_gens(args.run)
+    adapters = {g: f"adapters/{args.run}/gen{g}" if g > 0 else None for g in gens}
+    for g, a in adapters.items():                        # fail now, not hours into the eval
+        if a and not os.path.exists(f"{a}/train_config.json"):
+            raise SystemExit(f"gen {g}: no finished adapter at {a}")
+    print(f"{args.run}: evaluating generations {gens}", flush=True)
 
-metrics["mbpp_test"] = evaluate("mbpp_test", mb, mbpp_prompt,
-    lambda e, c: (c, e["test_setup_code"] + "\n" + "\n".join(e["test_list"])))
-json.dump(metrics, open("results/gen0_metrics.json", "w"), indent=2)
-print(metrics)
+    he = load_dataset("openai/openai_humaneval")["test"]
+    he = [dict(e, id=e["task_id"]) for e in he][:args.limit]
+    mb = load_dataset("google-research-datasets/mbpp", "full")["test"]
+    mb = [dict(e, id=e["task_id"]) for e in mb][:args.limit]
+    sets = [("humaneval", he, humaneval_prompt,
+             lambda e, c: (e["prompt"] + "\n" + c, e["test"] + f"\ncheck({e['entry_point']})")),
+            ("mbpp_test", mb, mbpp_prompt,
+             lambda e, c: (c, e["test_setup_code"] + "\n" + "\n".join(e["test_list"])))]
+
+    out_dir = f"results/{args.run}"
+    os.makedirs(out_dir, exist_ok=True)
+    metrics_path = f"{out_dir}/metrics.json"
+    metrics = json.load(open(metrics_path)) if os.path.exists(metrics_path) else {}
+    for g in gens:
+        m = metrics.setdefault(f"gen{g}", {})
+        m.update(adapter=adapters[g], n=args.n, seed=args.seed)
+        for name, exs, make_prompt, make_program in sets:
+            m[name] = evaluate(f"{out_dir}/gen{g}_{name}.jsonl", g, adapters[g], exs,
+                               make_prompt, make_program, args)
+            json.dump(metrics, open(metrics_path, "w"), indent=2)   # save partial summary
+
+    print(f"\n{args.run}: held-out results per generation")
+    for key in sorted(metrics, key=lambda k: int(k[3:])):
+        cols = [f"{name} pass@1 {metrics[key][name]['pass@1']:.3f}, "
+                f"pass@{args.n} {metrics[key][name][f'pass@{args.n}']:.3f}"
+                for name, *_ in sets if name in metrics[key]]
+        print(f"  {key}: " + "; ".join(cols))
+
+if __name__ == "__main__":     # spawn re-imports this file, so the body must not run on import
+    main()
