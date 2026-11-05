@@ -1,0 +1,12 @@
+{
+  "gen": 2,
+  "adapter": "adapters/none/gen2",
+  "n": 5,
+  "seed": 2,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.5664835164835165,
+  "problems_with_a_pass": 244,
+  "sec_per_problem": 0.16256372024724772,
+  "est_min_full_set_B": 0.9862199028333029
+}
