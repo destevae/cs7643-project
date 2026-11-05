@@ -2,7 +2,10 @@
 #   python train_lora.py --pool pools/none/gen0_setB.jsonl --strategy none --out adapters/none/gen1
 # By default every round starts from the base model, so generations differ only in their training
 # data. With --resume_from, training continues from an earlier adapter, so weights carry over too.
-import os, json, argparse, torch
+import os, json, argparse
+# must be set before torch loads: reduces the fragmentation that caused a GPU out-of-memory crash
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+import torch
 from datasets import Dataset
 from transformers import (AutoTokenizer, AutoModelForCausalLM, Trainer, TrainingArguments,
                           DataCollatorForSeq2Seq)
