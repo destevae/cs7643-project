@@ -1,17 +1,19 @@
 # src/train_lora.py  -- train a fresh LoRA adapter on the base model from one generation's pool
 #   python train_lora.py --pool pools/none/gen0_setB.jsonl --strategy none --out adapters/none/gen1
-# Every round starts from the base model, so generations differ only in their training data.
+# By default every round starts from the base model, so generations differ only in their training
+# data. With --resume_from, training continues from an earlier adapter, so weights carry over too.
 import os, json, argparse, torch
 from datasets import Dataset
 from transformers import (AutoTokenizer, AutoModelForCausalLM, Trainer, TrainingArguments,
                           DataCollatorForSeq2Seq)
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 from prompts import MODEL
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--pool", required=True)             # jsonl written by make_pool.py
 ap.add_argument("--strategy", choices=["none", "exec"], default="none")
 ap.add_argument("--out", required=True)              # adapter dir, e.g. adapters/none/gen1
+ap.add_argument("--resume_from", default=None)       # adapter dir to keep training, default a fresh LoRA
 ap.add_argument("--rank", type=int, default=16)      # keep <= max_lora_rank in vllm_gen.py
 ap.add_argument("--epochs", type=int, default=2)
 ap.add_argument("--lr", type=float, default=2e-4)
@@ -54,9 +56,12 @@ def encode(prompt, completion):
 ds = Dataset.from_list([encode(p, c) for p, c in pairs])
 
 model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16)
-model = get_peft_model(model, LoraConfig(
-    r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
-    target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+if args.resume_from:                                 # rank and targets come from the saved adapter
+    model = PeftModel.from_pretrained(model, args.resume_from, is_trainable=True)
+else:
+    model = get_peft_model(model, LoraConfig(
+        r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
 model.print_trainable_parameters()
 
 targs = TrainingArguments(
