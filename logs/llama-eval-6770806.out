@@ -1,0 +1,31 @@
+---------------------------------------
+Begin Slurm Prolog: Nov-01-2026 20:42:24
+Job ID:    6770806
+User ID:   azhou314
+Account:   coc
+Job name:  llama-eval
+Partition: ice-bw-gpu
+QOS:       coc-ice
+---------------------------------------
+host=atl1-1-03-009-23-0.pace.gatech.edu job=6770806 commit=a68dc30+dirty
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/254 [00:00<?, ?it/s]Loading weights:   0%|          | 1/254 [00:00<03:20,  1.26it/s]Loading weights:   5%|▍         | 12/254 [00:00<00:14, 16.95it/s]Loading weights:   7%|▋         | 17/254 [00:01<00:11, 19.77it/s]Loading weights:   8%|▊         | 21/254 [00:01<00:18, 12.47it/s]Loading weights:  11%|█▏        | 29/254 [00:01<00:12, 18.29it/s]Loading weights:  14%|█▍        | 36/254 [00:02<00:08, 24.75it/s]Loading weights:  16%|█▌        | 41/254 [00:02<00:07, 27.66it/s]Loading weights:  19%|█▉        | 49/254 [00:02<00:05, 35.71it/s]Loading weights:  22%|██▏       | 57/254 [00:02<00:04, 41.82it/s]Loading weights:  25%|██▍       | 63/254 [00:02<00:04, 44.94it/s]Loading weights:  27%|██▋       | 69/254 [00:02<00:04, 44.88it/s]Loading weights:  30%|██▉       | 76/254 [00:02<00:03, 48.24it/s]Loading weights:  33%|███▎      | 84/254 [00:02<00:03, 50.36it/s]Loading weights:  37%|███▋      | 93/254 [00:03<00:02, 54.74it/s]Loading weights:  39%|███▉      | 99/254 [00:03<00:02, 53.94it/s]Loading weights:  41%|████▏     | 105/254 [00:03<00:02, 51.51it/s]Loading weights:  44%|████▎     | 111/254 [00:03<00:02, 52.88it/s]Loading weights:  47%|████▋     | 120/254 [00:03<00:02, 57.97it/s]Loading weights:  50%|████▉     | 126/254 [00:03<00:02, 56.36it/s]Loading weights:  52%|█████▏    | 132/254 [00:03<00:02, 52.67it/s]Loading weights:  55%|█████▍    | 139/254 [00:03<00:02, 54.15it/s]Loading weights:  58%|█████▊    | 147/254 [00:04<00:01, 56.69it/s]Loading weights:  60%|██████    | 153/254 [00:04<00:01, 56.34it/s]Loading weights:  63%|██████▎   | 159/254 [00:04<00:01, 52.16it/s]Loading weights:  65%|██████▌   | 166/254 [00:04<00:01, 53.80it/s]Loading weights:  69%|██████▊   | 174/254 [00:04<00:01, 58.55it/s]Loading weights:  71%|███████   | 180/254 [00:04<00:01, 57.62it/s]Loading weights:  73%|███████▎  | 186/254 [00:04<00:01, 40.84it/s]Loading weights:  76%|███████▌  | 193/254 [00:04<00:01, 45.93it/s]Loading weights:  79%|███████▉  | 201/254 [00:05<00:01, 47.75it/s]Loading weights:  83%|████████▎ | 210/254 [00:05<00:00, 56.08it/s]Loading weights:  85%|████████▌ | 217/254 [00:05<00:00, 56.87it/s]Loading weights:  88%|████████▊ | 224/254 [00:05<00:00, 55.08it/s]Loading weights:  91%|█████████ | 230/254 [00:05<00:00, 49.48it/s]Loading weights:  94%|█████████▎| 238/254 [00:05<00:00, 53.91it/s]Loading weights:  97%|█████████▋| 246/254 [00:05<00:00, 55.88it/s]Loading weights: 100%|█████████▉| 253/254 [00:06<00:00, 59.18it/s]Loading weights: 100%|██████████| 254/254 [00:06<00:00, 42.26it/s]
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+mbpp_test: 4/5
+mbpp_test: 5/5
+humaneval: 4/5
+humaneval: 5/5
+{'mbpp_test': {'pass@1': 0.4, 'pass@2': 0.4}, 'humaneval': {'pass@1': 0.9, 'pass@2': 1.0}}
+---------------------------------------
+Begin Slurm Epilog: Nov-01-2026 20:43:18
+Job ID:        6770806
+User ID:       azhou314
+Account:       coc
+Job name:      llama-eval
+Resources:     cpu=8,gres/gpu:rtx_pro_6000_blackwell=1,mem=32G,node=1
+Rsrc Used:     cput=00:07:12,vmem=0,walltime=00:00:54,mem=7771880K,energy_used=0
+Partition:     ice-bw-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-03-009-23-0
+---------------------------------------

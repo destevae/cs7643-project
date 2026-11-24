@@ -1,0 +1,193 @@
+---------------------------------------
+Begin Slurm Prolog: Nov-01-2026 22:24:22
+Job ID:    6774975
+User ID:   azhou314
+Account:   coc
+Job name:  llama-eval
+Partition: ice-bw-gpu
+QOS:       coc-ice
+---------------------------------------
+host=atl1-1-02-014-27-0.pace.gatech.edu job=6774975 commit=a68dc30+dirty
+NVIDIA RTX PRO 6000 Blackwell Server Edition, 97887 MiB
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/254 [00:00<?, ?it/s]Loading weights:   0%|          | 1/254 [00:00<01:48,  2.34it/s]Loading weights:   2%|▏         | 5/254 [00:00<00:22, 11.27it/s]Loading weights:   5%|▌         | 13/254 [00:00<00:08, 27.11it/s]Loading weights:   8%|▊         | 21/254 [00:00<00:06, 35.11it/s]Loading weights:  10%|█         | 26/254 [00:00<00:05, 38.35it/s]Loading weights:  12%|█▏        | 31/254 [00:01<00:05, 37.42it/s]Loading weights:  15%|█▌        | 39/254 [00:01<00:04, 44.99it/s]Loading weights:  17%|█▋        | 44/254 [00:01<00:04, 45.71it/s]Loading weights:  19%|█▉        | 49/254 [00:01<00:04, 45.70it/s]Loading weights:  22%|██▏       | 57/254 [00:01<00:03, 50.99it/s]Loading weights:  25%|██▍       | 63/254 [00:01<00:03, 50.94it/s]Loading weights:  27%|██▋       | 69/254 [00:01<00:03, 48.28it/s]Loading weights:  30%|██▉       | 76/254 [00:01<00:03, 50.34it/s]Loading weights:  33%|███▎      | 84/254 [00:02<00:03, 54.83it/s]Loading weights:  35%|███▌      | 90/254 [00:02<00:03, 53.30it/s]Loading weights:  38%|███▊      | 96/254 [00:02<00:03, 50.31it/s]Loading weights:  41%|████      | 103/254 [00:02<00:02, 51.62it/s]Loading weights:  44%|████▎     | 111/254 [00:02<00:02, 54.90it/s]Loading weights:  46%|████▌     | 117/254 [00:02<00:02, 53.55it/s]Loading weights:  48%|████▊     | 123/254 [00:02<00:02, 50.11it/s]Loading weights:  51%|█████     | 130/254 [00:02<00:02, 51.36it/s]Loading weights:  54%|█████▍    | 138/254 [00:03<00:02, 54.76it/s]Loading weights:  57%|█████▋    | 144/254 [00:03<00:02, 53.31it/s]Loading weights:  59%|█████▉    | 150/254 [00:03<00:02, 49.85it/s]Loading weights:  62%|██████▏   | 157/254 [00:03<00:01, 51.15it/s]Loading weights:  65%|██████▍   | 165/254 [00:03<00:01, 54.36it/s]Loading weights:  67%|██████▋   | 171/254 [00:03<00:01, 53.22it/s]Loading weights:  70%|██████▉   | 177/254 [00:03<00:01, 51.79it/s]Loading weights:  72%|███████▏  | 183/254 [00:03<00:01, 51.63it/s]Loading weights:  74%|███████▍  | 189/254 [00:04<00:01, 52.24it/s]Loading weights:  77%|███████▋  | 195/254 [00:04<00:01, 50.37it/s]Loading weights:  80%|███████▉  | 202/254 [00:04<00:01, 51.95it/s]Loading weights:  83%|████████▎ | 210/254 [00:04<00:00, 55.36it/s]Loading weights:  85%|████████▌ | 216/254 [00:04<00:00, 54.76it/s]Loading weights:  87%|████████▋ | 222/254 [00:04<00:00, 51.89it/s]Loading weights:  90%|█████████ | 229/254 [00:04<00:00, 53.79it/s]Loading weights:  93%|█████████▎| 237/254 [00:04<00:00, 57.51it/s]Loading weights:  96%|█████████▌| 243/254 [00:05<00:00, 56.46it/s]Loading weights:  98%|█████████▊| 249/254 [00:05<00:00, 54.38it/s]Loading weights: 100%|██████████| 254/254 [00:05<00:00, 48.78it/s]
+[transformers] Ignoring clean_up_tokenization_spaces=True for BPE tokenizer TokenizersBackend. The clean_up_tokenization post-processing step is designed for WordPiece tokenizers and is destructive for BPE (it strips spaces before punctuation). Set clean_up_tokenization_spaces=False to suppress this warning, or set clean_up_tokenization_spaces_for_bpe_even_though_it_will_corrupt_output=True to force cleanup anyway.
+mbpp_test: 4/500
+mbpp_test: 8/500
+mbpp_test: 12/500
+mbpp_test: 16/500
+mbpp_test: 20/500
+mbpp_test: 24/500
+mbpp_test: 28/500
+mbpp_test: 32/500
+mbpp_test: 36/500
+mbpp_test: 40/500
+mbpp_test: 44/500
+mbpp_test: 48/500
+mbpp_test: 52/500
+mbpp_test: 56/500
+mbpp_test: 60/500
+mbpp_test: 64/500
+mbpp_test: 68/500
+mbpp_test: 72/500
+mbpp_test: 76/500
+mbpp_test: 80/500
+mbpp_test: 84/500
+mbpp_test: 88/500
+mbpp_test: 92/500
+mbpp_test: 96/500
+mbpp_test: 100/500
+mbpp_test: 104/500
+mbpp_test: 108/500
+mbpp_test: 112/500
+mbpp_test: 116/500
+mbpp_test: 120/500
+mbpp_test: 124/500
+mbpp_test: 128/500
+mbpp_test: 132/500
+mbpp_test: 136/500
+mbpp_test: 140/500
+mbpp_test: 144/500
+mbpp_test: 148/500
+mbpp_test: 152/500
+mbpp_test: 156/500
+mbpp_test: 160/500
+mbpp_test: 164/500
+mbpp_test: 168/500
+mbpp_test: 172/500
+mbpp_test: 176/500
+mbpp_test: 180/500
+mbpp_test: 184/500
+mbpp_test: 188/500
+mbpp_test: 192/500
+mbpp_test: 196/500
+mbpp_test: 200/500
+mbpp_test: 204/500
+mbpp_test: 208/500
+mbpp_test: 212/500
+mbpp_test: 216/500
+mbpp_test: 220/500
+mbpp_test: 224/500
+mbpp_test: 228/500
+mbpp_test: 232/500
+mbpp_test: 236/500
+mbpp_test: 240/500
+mbpp_test: 244/500
+mbpp_test: 248/500
+mbpp_test: 252/500
+mbpp_test: 256/500
+mbpp_test: 260/500
+mbpp_test: 264/500
+mbpp_test: 268/500
+mbpp_test: 272/500
+mbpp_test: 276/500
+mbpp_test: 280/500
+mbpp_test: 284/500
+mbpp_test: 288/500
+mbpp_test: 292/500
+mbpp_test: 296/500
+mbpp_test: 300/500
+mbpp_test: 304/500
+mbpp_test: 308/500
+mbpp_test: 312/500
+mbpp_test: 316/500
+mbpp_test: 320/500
+mbpp_test: 324/500
+mbpp_test: 328/500
+mbpp_test: 332/500
+mbpp_test: 336/500
+mbpp_test: 340/500
+mbpp_test: 344/500
+mbpp_test: 348/500
+mbpp_test: 352/500
+mbpp_test: 356/500
+mbpp_test: 360/500
+mbpp_test: 364/500
+mbpp_test: 368/500
+mbpp_test: 372/500
+mbpp_test: 376/500
+mbpp_test: 380/500
+mbpp_test: 384/500
+mbpp_test: 388/500
+mbpp_test: 392/500
+mbpp_test: 396/500
+mbpp_test: 400/500
+mbpp_test: 404/500
+mbpp_test: 408/500
+mbpp_test: 412/500
+mbpp_test: 416/500
+mbpp_test: 420/500
+mbpp_test: 424/500
+mbpp_test: 428/500
+mbpp_test: 432/500
+mbpp_test: 436/500
+mbpp_test: 440/500
+mbpp_test: 444/500
+mbpp_test: 448/500
+mbpp_test: 452/500
+mbpp_test: 456/500
+mbpp_test: 460/500
+mbpp_test: 464/500
+mbpp_test: 468/500
+mbpp_test: 472/500
+mbpp_test: 476/500
+mbpp_test: 480/500
+mbpp_test: 484/500
+mbpp_test: 488/500
+mbpp_test: 492/500
+mbpp_test: 496/500
+mbpp_test: 500/500
+humaneval: 4/164
+humaneval: 8/164
+humaneval: 12/164
+humaneval: 16/164
+humaneval: 20/164
+humaneval: 24/164
+humaneval: 28/164
+humaneval: 32/164
+humaneval: 36/164
+humaneval: 40/164
+humaneval: 44/164
+humaneval: 48/164
+humaneval: 52/164
+humaneval: 56/164
+humaneval: 60/164
+humaneval: 64/164
+humaneval: 68/164
+humaneval: 72/164
+humaneval: 76/164
+humaneval: 80/164
+humaneval: 84/164
+humaneval: 88/164
+humaneval: 92/164
+humaneval: 96/164
+humaneval: 100/164
+humaneval: 104/164
+humaneval: 108/164
+humaneval: 112/164
+humaneval: 116/164
+humaneval: 120/164
+humaneval: 124/164
+humaneval: 128/164
+humaneval: 132/164
+humaneval: 136/164
+humaneval: 140/164
+humaneval: 144/164
+humaneval: 148/164
+humaneval: 152/164
+humaneval: 156/164
+humaneval: 160/164
+humaneval: 164/164
+{'mbpp_test': {'pass@1': 0.5026, 'pass@10': 0.702}, 'humaneval': {'pass@1': 0.5689024390243903, 'pass@10': 0.8109756097560976}}
+---------------------------------------
+Begin Slurm Epilog: Nov-01-2026 23:06:52
+Job ID:        6774975
+User ID:       azhou314
+Account:       coc
+Job name:      llama-eval
+Resources:     cpu=8,gres/gpu:rtx_pro_6000_blackwell=1,mem=32G,node=1
+Rsrc Used:     cput=05:40:08,vmem=0,walltime=00:42:31,mem=29268636K,energy_used=0
+Partition:     ice-bw-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-02-014-27-0
+---------------------------------------

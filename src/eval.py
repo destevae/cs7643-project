@@ -1,5 +1,6 @@
 # src/eval_model0.py
 import json, sys, argparse, torch
+from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from datasets import load_dataset
 from transformers import AutoTokenizer, AutoModelForCausalLM
@@ -13,6 +14,9 @@ ap.add_argument("--limit", type=int, default=None)   # use 5 for a smoke test
 ap.add_argument("--n", type=int, default=10)         # samples per problem
 ap.add_argument("--bs", type=int, default=4)         # problems per batch
 args = ap.parse_args()
+
+RESULTS = Path(__file__).resolve().parent.parent / "results"  # repo-root results/, tracked in git
+RESULTS.mkdir(exist_ok=True)
 
 tok = AutoTokenizer.from_pretrained(MODEL)
 tok.pad_token = tok.eos_token
@@ -41,7 +45,7 @@ def evaluate(name, exs, make_prompt, make_program):
                 passed = list(pool.map(lambda c: run_tests(*make_program(e, c)), codes))
             rows.append({"problem_id": e["id"], "raw": samples, "code": codes, "passed": passed})
         print(f"{name}: {len(rows)}/{len(exs)}", flush=True)
-    with open(f"results/gen0_{name}_samples.jsonl", "w") as f:
+    with open(RESULTS / f"gen0_{name}_samples.jsonl", "w") as f:
         for r in rows: f.write(json.dumps(r) + "\n")
     res = {r["problem_id"]: r["passed"] for r in rows}
     return {"pass@1": mean_pass_at_k(res, 1), f"pass@{args.n}": mean_pass_at_k(res, args.n)}
@@ -58,4 +62,4 @@ metrics = {
       lambda e, c: (e["prompt"] + "\n" + c, e["test"] + f"\ncheck({e['entry_point']})")),
 }
 print(metrics)
-json.dump(metrics, open("results/gen0_metrics.json", "w"), indent=2)
+json.dump(metrics, open(RESULTS / "gen0_metrics.json", "w"), indent=2)
