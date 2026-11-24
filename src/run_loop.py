@@ -1,6 +1,7 @@
 # src/run_loop.py  -- recursive self-training on Set B
 # Each round: generation g samples a pool (make_pool.py), then a fresh LoRA on the base model is
 # trained on it (train_lora.py), and that adapter is generation g+1. Gen 0 is the base model.
+# With --cumulative, generation g+1 continues training from generation g's adapter instead.
 # After the last round, the final generation samples one more pool so it gets measured too,
 # then eval.py scores every generation on the held-out sets (results/<run>/metrics.json).
 #   python run_loop.py --rounds 5 --n 5 --strategy none
@@ -15,8 +16,10 @@ ap.add_argument("--run", default=None)               # output folder name, defau
 ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + g
 ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
 ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
+ap.add_argument("--cumulative", action="store_true") # carry LoRA weights over between generations
 args = ap.parse_args()
-run = args.run or args.strategy
+# separate default folder, so a cumulative run can't resume from a fresh-LoRA run's outputs
+run = args.run or (f"{args.strategy}_cumulative" if args.cumulative else args.strategy)
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
 if args.limit:
     n_set_b = min(n_set_b, args.limit)
@@ -41,7 +44,8 @@ for g in range(args.rounds + 1):
     nxt = f"adapters/{run}/gen{g + 1}"
     if not os.path.exists(f"{nxt}/train_config.json"):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
-             "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g))
+             "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
+             *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")
 for g in range(args.rounds + 1):

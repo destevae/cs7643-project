@@ -2,6 +2,7 @@
 # Recursive self-training loop on Set B (see run_loop.py). Submit from src/:
 #   sbatch run_loop.sbatch                          # 5 rounds, 5 samples/problem, no selection
 #   sbatch run_loop.sbatch --strategy exec          # any run_loop.py flags pass through
+#   sbatch run_loop.sbatch --cumulative             # keep LoRA weights between generations
 #   sbatch run_loop.sbatch --run smoke --rounds 1 --limit 10   # quick end-to-end test
 #   CONDA_ENV=collapse-vllm sbatch run_loop.sbatch  # if your vLLM env lives somewhere else
 # Resubmitting the same command resumes where the last job stopped.
