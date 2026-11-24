@@ -2,7 +2,7 @@
 #   python train_lora.py --pool pools/none/gen0_setB.jsonl --strategy none --out adapters/none/gen1
 # By default every round starts from the base model, so generations differ only in their training
 # data. With --resume_from, training continues from an earlier adapter, so weights carry over too.
-import os, json, argparse
+import os, json, random, argparse
 # must be set before torch loads: reduces the fragmentation that caused a GPU out-of-memory crash
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
@@ -12,9 +12,24 @@ from transformers import (AutoTokenizer, AutoModelForCausalLM, Trainer, Training
 from peft import LoraConfig, PeftModel, get_peft_model
 from prompts import MODEL
 
+# Filters: for one problem's row, the indices of the samples to keep.
+# The classifier / diversity strategies plug in here, and random can then match them too.
+FILTERS = {
+    "none": lambda r: list(range(len(r["raw"]))),                 # every sample
+    "exec": lambda r: [i for i, ok in enumerate(r["passed"]) if ok],  # samples that pass the tests
+}
+MATCHABLE = sorted(set(FILTERS) - {"none"})          # matching "none" would just be "none"
+MATCH_BY = ["total", "problem"]
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--pool", required=True)             # jsonl written by make_pool.py
-ap.add_argument("--strategy", choices=["none", "exec"], default="none")
+ap.add_argument("--strategy", choices=[*FILTERS, "random"], default="none")
+# random only. By default it keeps as many samples as --match would keep (exec unless given),
+# counted over the whole pool (--match_by total) or problem by problem (--match_by problem).
+# --keep_frac instead keeps a fixed fraction of the pool, and can't be combined with --match.
+ap.add_argument("--match", choices=MATCHABLE, default=None)
+ap.add_argument("--match_by", choices=MATCH_BY, default=None)
+ap.add_argument("--keep_frac", type=float, default=None)
 ap.add_argument("--out", required=True)              # adapter dir, e.g. adapters/none/gen1
 ap.add_argument("--resume_from", default=None)       # adapter dir to keep training, default a fresh LoRA
 ap.add_argument("--rank", type=int, default=16)      # keep <= max_lora_rank in vllm_gen.py
@@ -26,20 +41,40 @@ ap.add_argument("--max_len", type=int, default=1024)
 ap.add_argument("--seed", type=int, default=0)
 args = ap.parse_args()
 
-def select(rows, strategy):
-    """Selection strategy -> (prompt, completion) pairs to train on.
-    none: every sample. exec: only samples that pass the unit tests.
-    The classifier / diversity / soft strategies plug in here."""
-    pairs = []
-    for r in rows:
-        for raw, ok in zip(r["raw"], r["passed"]):
-            if strategy == "none" or ok:
-                pairs.append((r["prompt"], raw))
-    return pairs
+def select(rows, strategy, match="exec", match_by="total", keep_frac=None, seed=0):
+    """Selection strategy -> (prompt, completion) pairs to train on, in pool order.
+    A filter (none, exec, ...) keeps the samples it picks from each problem.
+    random ignores sample content and keeps a uniform random subset, sized to match a filter:
+      match_by total:   as many samples as the filter keeps over the whole pool, drawn from
+                        all samples, so the amount of data matches but not which problems
+      match_by problem: from each problem, as many samples as the filter keeps from it, drawn
+                        from that problem's samples, so the problem mix matches as well
+    or, with keep_frac, a fixed fraction of all samples."""
+    if strategy != "random":
+        return [(r["prompt"], r["raw"][i]) for r in rows for i in FILTERS[strategy](r)]
+    rng = random.Random(seed)
+    if match_by == "problem":
+        return [(r["prompt"], r["raw"][i]) for r in rows
+                for i in sorted(rng.sample(range(len(r["raw"])), len(FILTERS[match](r))))]
+    everything = select(rows, "none")
+    k = (round(keep_frac * len(everything)) if keep_frac is not None
+         else len(select(rows, match)))
+    return [everything[i] for i in sorted(rng.sample(range(len(everything)), k))]
 
+if args.strategy != "random":
+    assert args.match is args.match_by is args.keep_frac is None, \
+        "--match, --match_by and --keep_frac only apply to --strategy random"
+elif args.keep_frac is not None:
+    assert args.match is args.match_by is None, "use either --keep_frac or --match/--match_by"
+    assert 0 < args.keep_frac <= 1, "--keep_frac must be in (0, 1]"
+else:
+    args.match, args.match_by = args.match or "exec", args.match_by or "total"
 rows = [json.loads(l) for l in open(args.pool)]
-pairs = select(rows, args.strategy)
-print(f"{args.strategy}: training on {len(pairs)} of {sum(len(r['raw']) for r in rows)} samples", flush=True)
+pairs = select(rows, args.strategy, args.match, args.match_by, args.keep_frac, args.seed)
+label = (args.strategy if args.strategy != "random" else
+         f"random (keep {args.keep_frac})" if args.keep_frac is not None else
+         f"random (matching {args.match} by {args.match_by})")
+print(f"{label}: training on {len(pairs)} of {sum(len(r['raw']) for r in rows)} samples", flush=True)
 assert pairs, "selection kept nothing"
 
 tok = AutoTokenizer.from_pretrained(MODEL)

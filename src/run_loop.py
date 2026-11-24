@@ -11,15 +11,34 @@ import os, sys, json, argparse, subprocess
 ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--n", type=int, default=5)          # samples per problem
-ap.add_argument("--strategy", choices=["none", "exec"], default="none")
+# keep these choices in step with FILTERS / MATCHABLE / MATCH_BY in train_lora.py
+ap.add_argument("--strategy", choices=["none", "exec", "random"], default="none")
+# random only, see train_lora.py: match a filter's size (default exec) in total or per problem,
+# or keep a fixed fraction instead
+ap.add_argument("--match", choices=["exec"], default=None)
+ap.add_argument("--match_by", choices=["total", "problem"], default=None)
+ap.add_argument("--keep_frac", type=float, default=None)
 ap.add_argument("--run", default=None)               # output folder name, defaults to the strategy
 ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + g
 ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
 ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
 ap.add_argument("--cumulative", action="store_true") # carry LoRA weights over between generations
 args = ap.parse_args()
-# separate default folder, so a cumulative run can't resume from a fresh-LoRA run's outputs
-run = args.run or (f"{args.strategy}_cumulative" if args.cumulative else args.strategy)
+if args.strategy != "random":
+    if args.match or args.match_by or args.keep_frac is not None:
+        sys.exit("--match, --match_by and --keep_frac only apply to --strategy random")
+    name = args.strategy
+elif args.keep_frac is not None:
+    if args.match or args.match_by:
+        sys.exit("use either --keep_frac or --match/--match_by")
+    name = f"random-{args.keep_frac}"
+else:
+    args.match, args.match_by = args.match or "exec", args.match_by or "total"
+    name = f"random-{args.match}-{args.match_by}"    # e.g. random-exec-total
+# every setting gets its own default folder, so one run can never resume from another's outputs
+run = args.run or (f"{name}_cumulative" if args.cumulative else name)
+random_flags = [*(["--match", args.match, "--match_by", args.match_by] if args.match else []),
+                *(["--keep_frac", str(args.keep_frac)] if args.keep_frac is not None else [])]
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
 if args.limit:
     n_set_b = min(n_set_b, args.limit)
@@ -45,6 +64,7 @@ for g in range(args.rounds + 1):
     if not os.path.exists(f"{nxt}/train_config.json"):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
+             *random_flags,
              *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")
