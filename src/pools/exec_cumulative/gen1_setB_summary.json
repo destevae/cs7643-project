@@ -1,0 +1,12 @@
+{
+  "gen": 1,
+  "adapter": "adapters/exec_cumulative/gen1",
+  "n": 5,
+  "seed": 1,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.6994505494505494,
+  "problems_with_a_pass": 280,
+  "sec_per_problem": 0.1947962857864715,
+  "est_min_full_set_B": 1.1817641337712605
+}

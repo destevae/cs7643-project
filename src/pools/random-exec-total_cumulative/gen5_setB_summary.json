@@ -1,0 +1,12 @@
+{
+  "gen": 5,
+  "adapter": "adapters/random-exec-total_cumulative/gen5",
+  "n": 5,
+  "seed": 5,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.5554945054945055,
+  "problems_with_a_pass": 206,
+  "sec_per_problem": 0.12261949528704633,
+  "est_min_full_set_B": 0.7438916047414144
+}
