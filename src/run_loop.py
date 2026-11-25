@@ -11,11 +11,13 @@ import os, sys, json, argparse, subprocess
 ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--n", type=int, default=5)          # samples per problem
-# keep these choices in step with FILTERS / MATCHABLE / MATCH_BY in train_lora.py
+# keep these choices in step with FILTERS / MATCH_BY in train_lora.py
 ap.add_argument("--strategy", choices=["none", "exec", "random"], default="none")
-# random only, see train_lora.py: match a filter's size (default exec) in total or per problem,
-# or keep a fixed fraction instead
-ap.add_argument("--match", choices=["exec"], default=None)
+# random only, see train_lora.py: --match names the run to compare against (a folder in
+# adapters/, default exec, or exec_cumulative with --cumulative). Each round, random trains on as
+# many samples as that run trained on in the same round, in total or per problem. That run has
+# to be finished first, for at least as many rounds. --keep_frac keeps a fixed fraction instead.
+ap.add_argument("--match", default=None)
 ap.add_argument("--match_by", choices=["total", "problem"], default=None)
 ap.add_argument("--keep_frac", type=float, default=None)
 ap.add_argument("--run", default=None)               # output folder name, defaults to the strategy
@@ -33,15 +35,27 @@ elif args.keep_frac is not None:
         sys.exit("use either --keep_frac or --match/--match_by")
     name = f"random-{args.keep_frac}"
 else:
-    args.match, args.match_by = args.match or "exec", args.match_by or "total"
+    args.match = args.match or ("exec_cumulative" if args.cumulative else "exec")
+    args.match_by = args.match_by or "total"
     name = f"random-{args.match}-{args.match_by}"    # e.g. random-exec-total
 # every setting gets its own default folder, so one run can never resume from another's outputs
 run = args.run or (f"{name}_cumulative" if args.cumulative else name)
-random_flags = [*(["--match", args.match, "--match_by", args.match_by] if args.match else []),
-                *(["--keep_frac", str(args.keep_frac)] if args.keep_frac is not None else [])]
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
 if args.limit:
     n_set_b = min(n_set_b, args.limit)
+if args.match:                                       # check up front, not hours in
+    missing = [g for g in range(1, args.rounds + 1)
+               if not os.path.exists(f"adapters/{args.match}/gen{g}/train_config.json")]
+    if missing:
+        sys.exit(f"--match {args.match}: generations {missing} aren't trained yet; "
+                 f"finish that run for {args.rounds} rounds first")
+
+def random_flags(g):
+    if args.keep_frac is not None:
+        return ["--keep_frac", str(args.keep_frac)]
+    if args.match:                                   # the adapter the other run trained this round
+        return ["--match", f"adapters/{args.match}/gen{g + 1}", "--match_by", args.match_by]
+    return []
 
 def step(*cmd):
     # separate process per step, so vLLM's GPU memory is freed before training starts
@@ -64,7 +78,7 @@ for g in range(args.rounds + 1):
     if not os.path.exists(f"{nxt}/train_config.json"):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
-             *random_flags,
+             *random_flags(g),
              *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")
