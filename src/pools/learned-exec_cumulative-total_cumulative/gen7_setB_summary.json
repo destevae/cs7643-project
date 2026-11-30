@@ -1,0 +1,12 @@
+{
+  "gen": 7,
+  "adapter": "adapters/learned-exec_cumulative-total_cumulative/gen7",
+  "n": 5,
+  "seed": 7,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.5131868131868131,
+  "problems_with_a_pass": 191,
+  "sec_per_problem": 0.07332520563523848,
+  "est_min_full_set_B": 0.4448395808537801
+}
