@@ -19,18 +19,25 @@ FILTERS = {
     "exec": lambda r: [i for i, ok in enumerate(r["passed"]) if ok],  # samples that pass the tests
 }
 MATCH_BY = ["total", "problem"]
+# Strategies that read the frozen classifier's scores (<pool>_scores.json, from score_pool.py):
+#   learned: the highest-scoring samples, as many as the --match run kept (hard selection)
+#   soft:    every sample, each one's loss scaled by its score (soft selection)
+SCORED = ["learned", "soft"]
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--pool", required=True)             # jsonl written by make_pool.py
-ap.add_argument("--strategy", choices=[*FILTERS, "random"], default="none")
-# random only. --match is the adapter another run trained at this same step (e.g.
-# adapters/exec/gen1): random keeps as many samples as that run actually trained on, in total
+ap.add_argument("--strategy", choices=[*FILTERS, "random", *SCORED], default="none")
+# random and learned. --match is the adapter another run trained at this same step (e.g.
+# adapters/exec/gen1): they keep as many samples as that run actually trained on, in total
 # (--match_by total) or problem by problem (--match_by problem). Any strategy can be matched,
 # since the counts come from the selection.json it saved, not from re-running its filter.
-# --keep_frac instead keeps a fixed fraction of the pool, and can't be combined with --match.
+# --match can also be an exec run's pool (pools/exec/gen0_setB.jsonl, the pool adapters/exec/gen1
+# trained on): exec keeps exactly the passing samples, so its counts follow from the labels.
+# --keep_frac (random only) keeps a fixed fraction of the pool instead, and can't be combined with --match.
 ap.add_argument("--match", default=None)
 ap.add_argument("--match_by", choices=MATCH_BY, default=None)
 ap.add_argument("--keep_frac", type=float, default=None)
+ap.add_argument("--scores", default=None)            # learned/soft, default <pool>_scores.json
 ap.add_argument("--out", required=True)              # adapter dir, e.g. adapters/none/gen1
 ap.add_argument("--resume_from", default=None)       # adapter dir to keep training, default a fresh LoRA
 ap.add_argument("--rank", type=int, default=16)      # keep <= max_lora_rank in vllm_gen.py
@@ -45,7 +52,9 @@ args = ap.parse_args()
 def reference_counts(adapter):
     """{problem_id: samples kept} for the run that trained `adapter`, read from its selection.json.
     Adapters trained before selection.json existed are rebuilt from their train_config.json,
-    which works for the deterministic filters in FILTERS."""
+    which works for the deterministic filters in FILTERS. A .jsonl path is an exec run's pool."""
+    if adapter.endswith(".jsonl"):
+        return {r["problem_id"]: len(FILTERS["exec"](r)) for r in map(json.loads, open(adapter))}
     sel = f"{adapter}/selection.json"
     if os.path.exists(sel):
         return {int(pid): len(kept) for pid, kept in json.load(open(sel)).items()}
@@ -55,9 +64,32 @@ def reference_counts(adapter):
     return {r["problem_id"]: len(FILTERS[cfg["strategy"]](r))
             for r in map(json.loads, open(cfg["pool"]))}
 
-def select(rows, strategy, counts=None, match_by="total", keep_frac=None, seed=0):
+def top_scored(rows, scores, counts, match_by):
+    """learned: the highest-scoring samples, sized like random below (in total or per problem).
+    Ties go to the earlier problem / sample, so the selection is deterministic."""
+    if match_by == "problem":
+        return {r["problem_id"]: sorted(sorted(range(len(r["raw"])),
+                                               key=lambda i: -scores[r["problem_id"]][i])
+                                        [:counts[r["problem_id"]]]) for r in rows}
+    everything = [(r["problem_id"], i) for r in rows for i in range(len(r["raw"]))]
+    best = sorted(everything, key=lambda s: -scores[s[0]][s[1]])[:sum(counts.values())]
+    kept = {r["problem_id"]: [] for r in rows}
+    for pid, i in best:
+        kept[pid].append(i)
+    return {pid: sorted(ix) for pid, ix in kept.items()}
+
+def select(rows, strategy, counts=None, match_by="total", keep_frac=None, seed=0, scores=None):
     """Selection strategy -> {problem_id: indices of the samples to train on}.
     A filter (none, exec, ...) keeps the samples it picks from each problem.
+    learned keeps the top-scoring samples (see top_scored); soft keeps everything (it weights instead)."""
+    if strategy == "learned":
+        return top_scored(rows, scores, counts, match_by)
+    if strategy == "soft":
+        return {r["problem_id"]: list(range(len(r["raw"]))) for r in rows}
+    return _select(rows, strategy, counts, match_by, keep_frac, seed)
+
+def _select(rows, strategy, counts=None, match_by="total", keep_frac=None, seed=0):
+    """Selection for the filters and random.
     random ignores sample content and keeps a uniform random subset, sized to match the samples
     another run trained on at the same step (counts, per problem):
       match_by total:   as many samples as that run used in all, drawn from all samples,
@@ -78,9 +110,13 @@ def select(rows, strategy, counts=None, match_by="total", keep_frac=None, seed=0
         kept[everything[j][0]].append(everything[j][1])
     return kept
 
-if args.strategy != "random":
+if args.strategy == "learned":
+    assert args.keep_frac is None, "--keep_frac only applies to --strategy random"
+    assert args.match, "--strategy learned needs --match <adapter or exec pool to match>"
+    args.match_by = args.match_by or "total"
+elif args.strategy != "random":
     assert args.match is args.match_by is args.keep_frac is None, \
-        "--match, --match_by and --keep_frac only apply to --strategy random"
+        "--match, --match_by and --keep_frac only apply to --strategy random or learned"
 elif args.keep_frac is not None:
     assert args.match is args.match_by is None, "use either --keep_frac or --match/--match_by"
     assert 0 < args.keep_frac <= 1, "--keep_frac must be in (0, 1]"
@@ -94,11 +130,18 @@ if args.match:
     mine = {r["problem_id"]: len(r["raw"]) for r in rows}
     assert counts.keys() == mine.keys(), f"{args.match} was trained on a different set of problems"
     assert all(counts[p] <= mine[p] for p in mine), f"{args.match} kept more samples than this pool has"
-selection = select(rows, args.strategy, counts, args.match_by, args.keep_frac, args.seed)
-pairs = [(r["prompt"], r["raw"][i]) for r in rows for i in selection[r["problem_id"]]]
-label = (args.strategy if args.strategy != "random" else
-         f"random (keep {args.keep_frac})" if args.keep_frac is not None else
-         f"random (matching {args.match} by {args.match_by})")
+scores = None
+if args.strategy in SCORED:
+    args.scores = args.scores or args.pool.replace(".jsonl", "_scores.json")
+    scores = {int(pid): s for pid, s in json.load(open(args.scores))["scores"].items()}
+    assert scores.keys() == {r["problem_id"] for r in rows}, f"{args.scores} is for a different pool"
+selection = select(rows, args.strategy, counts, args.match_by, args.keep_frac, args.seed, scores)
+# (prompt, completion, loss weight); the weight is 1 for every strategy except soft
+pairs = [(r["prompt"], r["raw"][i], scores[r["problem_id"]][i] if args.strategy == "soft" else 1.0)
+         for r in rows for i in selection[r["problem_id"]]]
+label = (f"soft (total weight {sum(w for *_, w in pairs):.1f})" if args.strategy == "soft" else
+         f"{args.strategy} (matching {args.match} by {args.match_by})" if args.match else
+         f"random (keep {args.keep_frac})" if args.keep_frac is not None else args.strategy)
 print(f"{label}: training on {len(pairs)} of {sum(len(r['raw']) for r in rows)} samples", flush=True)
 assert pairs, "selection kept nothing"
 
@@ -116,7 +159,32 @@ def encode(prompt, completion):
     labels = ([-100] * len(p) + c)[:args.max_len]
     return {"input_ids": ids, "attention_mask": [1] * len(ids), "labels": labels}
 
-ds = Dataset.from_list([encode(p, c) for p, c in pairs])
+soft = args.strategy == "soft"
+ds = Dataset.from_list([dict(encode(p, c), **({"weight": w} if soft else {})) for p, c, w in pairs])
+pad = DataCollatorForSeq2Seq(tok, padding=True)
+
+def collate_weighted(feats):
+    w = torch.tensor([f.pop("weight") for f in feats], dtype=torch.float32)
+    return dict(pad(feats), weight=w)
+
+class WeightedTrainer(Trainer):
+    """soft: token-level cross-entropy with every token of a sample scaled by that sample's score.
+    It divides by the same token count the model's own loss divides by, not by the sum of the
+    weights, so low-scored samples really count for less. With all weights 1 it equals the
+    standard loss."""
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        w = inputs.pop("weight")
+        labels = inputs.pop("labels")
+        out = model(**inputs)
+        logits = out.logits[:, :-1].float()
+        tgt = labels[:, 1:]
+        tok_loss = torch.nn.functional.cross_entropy(
+            logits.reshape(-1, logits.size(-1)), tgt.reshape(-1),
+            ignore_index=-100, reduction="none").view(tgt.shape)
+        mask = (tgt != -100).float()
+        denom = num_items_in_batch if num_items_in_batch is not None else mask.sum()
+        loss = (tok_loss * mask * w[:, None].to(tok_loss)).sum() / denom
+        return (loss, out) if return_outputs else loss
 
 model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16)
 if args.resume_from:                                 # rank and targets come from the saved adapter
@@ -132,8 +200,10 @@ targs = TrainingArguments(
     per_device_train_batch_size=args.bs, gradient_accumulation_steps=args.grad_accum,
     lr_scheduler_type="cosine", warmup_steps=10, bf16=True, logging_steps=10,
     save_strategy="no", report_to="none", seed=args.seed, remove_unused_columns=False)
-Trainer(model=model, args=targs, train_dataset=ds,
-        data_collator=DataCollatorForSeq2Seq(tok, padding=True)).train()
+# the other strategies keep the stock Trainer and collator their earlier runs used
+(WeightedTrainer if soft else Trainer)(
+    model=model, args=targs, train_dataset=ds,
+    data_collator=collate_weighted if soft else pad).train()
 
 model.save_pretrained(args.out)                      # adapter weights only (tens of MB)
 # which samples were trained on, so a random run can match this one's sizes later
