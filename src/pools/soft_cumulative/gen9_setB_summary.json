@@ -1,0 +1,12 @@
+{
+  "gen": 9,
+  "adapter": "adapters/soft_cumulative/gen9",
+  "n": 5,
+  "seed": 9,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.5615384615384615,
+  "problems_with_a_pass": 207,
+  "sec_per_problem": 0.11718634851686247,
+  "est_min_full_set_B": 0.7109305143356324
+}

@@ -12,7 +12,10 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--n", type=int, default=5)          # samples per problem
 # keep these choices in step with FILTERS / MATCH_BY in train_lora.py
-ap.add_argument("--strategy", choices=["none", "exec", "random"], default="none")
+ap.add_argument("--strategy", choices=["none", "exec", "random", "learned", "soft"], default="none")
+# learned / soft score each pool with the frozen classifier first (score_pool.py). learned keeps
+# the top-scoring samples, sized by --match / --match_by like random; soft weights every sample.
+ap.add_argument("--classifier", default="classifier")
 # random only, see train_lora.py: --match names the run to compare against (a folder in
 # adapters/, default exec, or exec_cumulative with --cumulative). Each round, random trains on as
 # many samples as that run trained on in the same round, in total or per problem. That run has
@@ -26,9 +29,15 @@ ap.add_argument("--limit", type=int, default=None)   # first N Set B problems on
 ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
 ap.add_argument("--cumulative", action="store_true") # carry LoRA weights over between generations
 args = ap.parse_args()
-if args.strategy != "random":
+if args.strategy == "learned":
+    if args.keep_frac is not None:
+        sys.exit("--keep_frac only applies to --strategy random")
+    args.match = args.match or ("exec_cumulative" if args.cumulative else "exec")
+    args.match_by = args.match_by or "total"
+    name = f"learned-{args.match}-{args.match_by}"
+elif args.strategy != "random":
     if args.match or args.match_by or args.keep_frac is not None:
-        sys.exit("--match, --match_by and --keep_frac only apply to --strategy random")
+        sys.exit("--match, --match_by and --keep_frac only apply to --strategy random or learned")
     name = args.strategy
 elif args.keep_frac is not None:
     if args.match or args.match_by:
@@ -43,9 +52,20 @@ run = args.run or (f"{name}_cumulative" if args.cumulative else name)
 n_set_b = len(json.load(open("data/split.json"))["set_B"])
 if args.limit:
     n_set_b = min(n_set_b, args.limit)
+def match_ref(g):
+    """What round g matches: the adapter the --match run trained this round, or, for an exec run
+    whose adapters aren't here (adapters/ isn't in git), the committed pool that adapter trained on.
+    None if neither exists."""
+    adapter = f"adapters/{args.match}/gen{g + 1}"
+    if os.path.exists(f"{adapter}/train_config.json"):
+        return adapter
+    pool = f"pools/{args.match}/gen{g}_setB.jsonl"
+    if args.match.split("_")[0] == "exec" and os.path.exists(pool):
+        return pool
+    return None
+
 if args.match:                                       # check up front, not hours in
-    missing = [g for g in range(1, args.rounds + 1)
-               if not os.path.exists(f"adapters/{args.match}/gen{g}/train_config.json")]
+    missing = [g + 1 for g in range(args.rounds) if match_ref(g) is None]
     if missing:
         sys.exit(f"--match {args.match}: generations {missing} aren't trained yet; "
                  f"finish that run for {args.rounds} rounds first")
@@ -53,8 +73,8 @@ if args.match:                                       # check up front, not hours
 def random_flags(g):
     if args.keep_frac is not None:
         return ["--keep_frac", str(args.keep_frac)]
-    if args.match:                                   # the adapter the other run trained this round
-        return ["--match", f"adapters/{args.match}/gen{g + 1}", "--match_by", args.match_by]
+    if args.match:
+        return ["--match", match_ref(g), "--match_by", args.match_by]
     return []
 
 def step(*cmd):
@@ -75,6 +95,10 @@ for g in range(args.rounds + 1):
     if g == args.rounds:
         break
     nxt = f"adapters/{run}/gen{g + 1}"
+    scores = f"pools/{run}/gen{g}_setB_scores.json"
+    if args.strategy in ("learned", "soft") and not os.path.exists(scores):
+        step("score_pool.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
+             "--classifier", args.classifier)
     if not os.path.exists(f"{nxt}/train_config.json"):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
