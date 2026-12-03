@@ -83,6 +83,14 @@ def diverse_indices(codes, m=2):
         chosen.append(max(rest, key=lambda k: min(d(k, c) for c in chosen)))
     return sorted(chosen)
 
+def diverse_passing_indices(codes, passed, m=2):
+    """Execution filter, then diversity: of the samples that pass their tests, the m most
+    structurally different ones (all of them if m or fewer pass, none if none pass)."""
+    ok = [i for i, p in enumerate(passed) if p]
+    if len(ok) <= m:
+        return ok
+    return [ok[k] for k in diverse_indices([codes[i] for i in ok], m)]
+
 def diversity_stats(codes):
     """For the evaluation metric: mean pairwise distance among parseable samples, and whether
     all of them are structurally identical (for the collapse rate)."""

@@ -11,7 +11,7 @@ from transformers import (AutoTokenizer, AutoModelForCausalLM, Trainer, Training
                           DataCollatorForSeq2Seq)
 from peft import LoraConfig, PeftModel, get_peft_model
 from prompts import MODEL
-from diversity import diverse_indices
+from diversity import diverse_indices, diverse_passing_indices
 
 # Filters: for one problem's row, the indices of the samples to keep.
 # The classifier / diversity strategies plug in here, and random can then match them too.
@@ -19,6 +19,7 @@ FILTERS = {
     "none": lambda r: list(range(len(r["raw"]))),                 # every sample
     "exec": lambda r: [i for i, ok in enumerate(r["passed"]) if ok],  # samples that pass the tests
     "diverse": lambda r: diverse_indices(r["code"], args.m),   # args exists by the time this runs
+    "diverse_exec": lambda r: diverse_passing_indices(r["code"], r["passed"], args.m),  # passing, then diverse
 
 }
 MATCH_BY = ["total", "problem"]
@@ -26,7 +27,7 @@ MATCH_BY = ["total", "problem"]
 ap = argparse.ArgumentParser()
 ap.add_argument("--pool", required=True)             # jsonl written by make_pool.py
 ap.add_argument("--strategy", choices=[*FILTERS, "random"], default="none")
-ap.add_argument("--m", type=int, default=2)          # diverse only: samples kept per problem
+ap.add_argument("--m", type=int, default=2)          # diverse / diverse_exec: samples kept per problem
 # random only. --match is the adapter another run trained at this same step (e.g.
 # adapters/exec/gen1): random keeps as many samples as that run actually trained on, in total
 # (--match_by total) or problem by problem (--match_by problem). Any strategy can be matched,

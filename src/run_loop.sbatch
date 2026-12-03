@@ -7,6 +7,7 @@
 #   sbatch run_loop.sbatch --strategy random --match exec --match_by problem   # ... per problem
 #   (--match takes any finished run in adapters/, e.g. --match exec_cumulative)
 #   sbatch run_loop.sbatch --strategy random --keep_frac 0.5   # random half of every pool
+#   sbatch run_loop.sbatch --strategy diverse_exec --m 2   # passing samples, then the 2 most different
 #   sbatch run_loop.sbatch --cumulative             # keep LoRA weights between generations
 #   sbatch run_loop.sbatch --run smoke --rounds 1 --limit 10   # quick end-to-end test
 #   CONDA_ENV=collapse-vllm sbatch run_loop.sbatch  # if your vLLM env lives somewhere else
