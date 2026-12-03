@@ -12,7 +12,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--n", type=int, default=5)          # samples per problem
 # keep these choices in step with FILTERS / MATCH_BY in train_lora.py
-ap.add_argument("--strategy", choices=["none", "exec", "random"], default="none")
+ap.add_argument("--strategy", choices=["none", "exec", "random", "diverse"], default="none")
+ap.add_argument("--m", type=int, default=2)          # diverse only
 # random only, see train_lora.py: --match names the run to compare against (a folder in
 # adapters/, default exec, or exec_cumulative with --cumulative). Each round, random trains on as
 # many samples as that run trained on in the same round, in total or per problem. That run has
@@ -29,7 +30,7 @@ args = ap.parse_args()
 if args.strategy != "random":
     if args.match or args.match_by or args.keep_frac is not None:
         sys.exit("--match, --match_by and --keep_frac only apply to --strategy random")
-    name = args.strategy
+    name = f"diverse{args.m}" if args.strategy == "diverse" else args.strategy
 elif args.keep_frac is not None:
     if args.match or args.match_by:
         sys.exit("use either --keep_frac or --match/--match_by")
@@ -79,6 +80,7 @@ for g in range(args.rounds + 1):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
              *random_flags(g),
+             *(["--m", str(args.m)] if args.strategy == "diverse" else []),
              *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")
