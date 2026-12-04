@@ -75,7 +75,7 @@ def main():
             ("mbpp_test", mb, mbpp_prompt,
              lambda e, c: (c, e["test_setup_code"] + "\n" + "\n".join(e["test_list"])))]
 
-    out_dir = f"results/{args.run}"
+    out_dir = f"results/{args.run}{os.environ.get('EVAL_TAG', '')}"
     os.makedirs(out_dir, exist_ok=True)
     metrics_path = f"{out_dir}/metrics.json"
     metrics = json.load(open(metrics_path)) if os.path.exists(metrics_path) else {}
