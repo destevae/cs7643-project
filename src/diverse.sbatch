@@ -1,4 +1,3 @@
-
 #!/bin/bash
 #SBATCH -J diverse-chain
 #SBATCH -N 1
