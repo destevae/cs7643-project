@@ -26,6 +26,9 @@ ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + 
 ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
 ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
 ap.add_argument("--cumulative", action="store_true") # carry LoRA weights over between generations
+# batch size 1 x 16 accumulation steps (same effective batch of 16) with gradient checkpointing,
+# for runs that run out of GPU memory in training, e.g. the n=10, temperature 1.1 runs
+ap.add_argument("--low_mem", action="store_true")
 args = ap.parse_args()
 if args.strategy != "random":
     if args.match or args.match_by or args.keep_frac is not None:
@@ -82,6 +85,7 @@ for g in range(args.rounds + 1):
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
              *random_flags(g),
              *(["--m", str(args.m)] if args.strategy in ("diverse", "diverse_exec") else []),
+             *(["--bs", "1", "--grad_accum", "16", "--grad_ckpt"] if args.low_mem else []),
              *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")

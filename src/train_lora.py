@@ -45,6 +45,7 @@ ap.add_argument("--bs", type=int, default=8)
 ap.add_argument("--grad_accum", type=int, default=2)
 ap.add_argument("--max_len", type=int, default=1024)
 ap.add_argument("--seed", type=int, default=0)
+ap.add_argument("--grad_ckpt", action="store_true")  # gradient checkpointing: less GPU memory, slower
 args = ap.parse_args()
 
 def reference_counts(adapter):
@@ -131,8 +132,11 @@ else:
         r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
 model.print_trainable_parameters()
+if args.grad_ckpt:
+    model.config.use_cache = False                   # the KV cache isn't used in training
 
 targs = TrainingArguments(
+    gradient_checkpointing=args.grad_ckpt, gradient_checkpointing_kwargs={"use_reentrant": False},
     output_dir=args.out, num_train_epochs=args.epochs, learning_rate=args.lr,
     per_device_train_batch_size=args.bs, gradient_accumulation_steps=args.grad_accum,
     lr_scheduler_type="cosine", warmup_steps=10, bf16=True, logging_steps=10,

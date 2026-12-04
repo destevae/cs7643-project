@@ -13,7 +13,9 @@ def load_engine(lora=False):
 def generate(llm, prompts, n, adapter=None, seed=0, lora_id=1):
     """prompts -> n completions per prompt. Pass all prompts at once; vLLM batches internally.
     lora_id must differ per adapter within one engine: vLLM caches adapters by id, not path."""
-    params = SamplingParams(n=n, temperature=0.8, top_p=0.95, max_tokens=512, seed=seed)
+    # GEN_TEMP=1.1 for the higher-temperature runs (same variable as the diversity10 branch)
+    params = SamplingParams(n=n, temperature=float(os.environ.get("GEN_TEMP", "0.8")),
+                            top_p=0.95, max_tokens=512, seed=seed)
     msgs = [[{"role": "user", "content": p}] for p in prompts]
     lora = LoRARequest(f"adapter{lora_id}", lora_id, os.path.abspath(adapter)) if adapter else None
     outs = llm.chat(msgs, params, lora_request=lora)
