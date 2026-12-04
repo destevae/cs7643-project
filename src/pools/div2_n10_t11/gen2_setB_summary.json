@@ -1,0 +1,12 @@
+{
+  "gen": 2,
+  "adapter": "adapters/div2_n10_t11/gen2",
+  "n": 10,
+  "seed": 2,
+  "problems": 364,
+  "samples": 3640,
+  "sample_pass_rate": 0.4651098901098901,
+  "problems_with_a_pass": 262,
+  "sec_per_problem": 0.3580565917622912,
+  "est_min_full_set_B": 2.172209990024567
+}
