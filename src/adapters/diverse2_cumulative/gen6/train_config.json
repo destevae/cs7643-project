@@ -1,0 +1,18 @@
+{
+  "pool": "pools/diverse2_cumulative/gen5_setB.jsonl",
+  "strategy": "diverse",
+  "m": 2,
+  "match": null,
+  "match_by": null,
+  "keep_frac": null,
+  "out": "adapters/diverse2_cumulative/gen6",
+  "resume_from": "adapters/diverse2_cumulative/gen5",
+  "rank": 16,
+  "epochs": 2,
+  "lr": 0.0002,
+  "bs": 8,
+  "grad_accum": 2,
+  "max_len": 1024,
+  "seed": 5,
+  "examples": 728
+}

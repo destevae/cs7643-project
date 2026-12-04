@@ -1,0 +1,12 @@
+{
+  "gen": 5,
+  "adapter": "adapters/diverse2_cumulative/gen5",
+  "n": 5,
+  "seed": 5,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.567032967032967,
+  "problems_with_a_pass": 217,
+  "sec_per_problem": 0.10052363885627998,
+  "est_min_full_set_B": 0.6098434090614319
+}

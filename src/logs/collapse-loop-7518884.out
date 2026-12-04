@@ -1,0 +1,24 @@
+---------------------------------------
+Begin Slurm Prolog: Dec-03-2026 18:12:23
+Job ID:    7518884
+User ID:   sgarg330
+Account:   coc
+Job name:  collapse-loop
+Partition: ice-bw-gpu
+QOS:       coc-ice
+---------------------------------------
+
+EnvironmentLocationNotFound: Not a conda environment: /home/hice1/sgarg330/scratch/envs/collapse-vllm
+
+---------------------------------------
+Begin Slurm Epilog: Dec-03-2026 18:12:28
+Job ID:        7518884
+User ID:       sgarg330
+Account:       coc
+Job name:      collapse-loop
+Resources:     cpu=16,gres/gpu:rtx_pro_6000_blackwell=1,mem=64G,node=1
+Rsrc Used:     cput=00:01:20,vmem=0,walltime=00:00:05,mem=43424K,energy_used=0
+Partition:     ice-bw-gpu
+QOS:           coc-ice
+Nodes:         atl1-1-03-009-23-0
+---------------------------------------
