@@ -10,7 +10,7 @@ import os, sys, json, argparse, subprocess
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
-ap.add_argument("--n", type=int, default=5)          # samples per problem
+ap.add_argument("--n", type=int, default=10)          # samples per problem
 # keep these choices in step with FILTERS / MATCH_BY in train_lora.py
 ap.add_argument("--strategy", choices=["none", "exec", "random", "diverse"], default="none")
 ap.add_argument("--m", type=int, default=2)          # diverse only
