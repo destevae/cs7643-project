@@ -40,8 +40,8 @@ ap.add_argument("--resume_from", default=None)       # adapter dir to keep train
 ap.add_argument("--rank", type=int, default=16)      # keep <= max_lora_rank in vllm_gen.py
 ap.add_argument("--epochs", type=int, default=2)
 ap.add_argument("--lr", type=float, default=2e-4)
-ap.add_argument("--bs", type=int, default=8)
-ap.add_argument("--grad_accum", type=int, default=2)
+ap.add_argument("--bs", type=int, default=1)
+ap.add_argument("--grad_accum", type=int, default=16)
 ap.add_argument("--max_len", type=int, default=1024)
 ap.add_argument("--seed", type=int, default=0)
 args = ap.parse_args()
@@ -131,11 +131,34 @@ else:
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
 model.print_trainable_parameters()
 
+# Disable KV cache during training
+model.config.use_cache = False
+
 targs = TrainingArguments(
-    output_dir=args.out, num_train_epochs=args.epochs, learning_rate=args.lr,
-    per_device_train_batch_size=args.bs, gradient_accumulation_steps=args.grad_accum,
-    lr_scheduler_type="cosine", warmup_steps=10, bf16=True, logging_steps=10,
-    save_strategy="no", report_to="none", seed=args.seed, remove_unused_columns=False)
+    output_dir=args.out,
+    num_train_epochs=args.epochs,
+    learning_rate=args.lr,
+
+    # Memory-efficient training
+    per_device_train_batch_size=args.bs,
+    gradient_accumulation_steps=args.grad_accum,
+    gradient_checkpointing=True,
+    gradient_checkpointing_kwargs={"use_reentrant": False},
+
+    # Precision
+    bf16=True,
+    fp16=False,
+
+    # Preserve existing training configuration
+    lr_scheduler_type="cosine",
+    warmup_steps=10,
+    logging_steps=10,
+    save_strategy="no",
+    report_to="none",
+    seed=args.seed,
+    remove_unused_columns=False
+)
+
 Trainer(model=model, args=targs, train_dataset=ds,
         data_collator=DataCollatorForSeq2Seq(tok, padding=True)).train()
 

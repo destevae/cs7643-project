@@ -19,3 +19,17 @@ rows = [json.loads(l) for l in open("src/pools/none_cumulative/gen1_setB.jsonl")
 t = time.time()
 out = [diverse_indices(r["code"] * 2, 2) for r in rows]
 print(set(map(len, out)), f"{time.time()-t:.1f}s")   # expect {2}, a few seconds
+
+
+
+# module load anaconda3
+# conda activate collapse-vllm
+# python -c "import peft, transformers, datasets, rapidfuzz; print('imports ok')"
+# python - <<'EOF'
+# import json, time
+# from diversity import diverse_indices
+# rows = [json.loads(l) for l in open("src/pools/none_cumulative/gen1_setB.jsonl")]
+# t = time.time()
+# out = [diverse_indices(r["code"] * 2, 2) for r in rows]   # 5 samples doubled to 10
+# print(set(map(len, out)), f"{time.time()-t:.1f}s")        # expect {2} and a few seconds
+# EOF
