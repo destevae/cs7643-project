@@ -12,8 +12,8 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--rounds", type=int, default=5)
 ap.add_argument("--n", type=int, default=5)          # samples per problem
 # keep these choices in step with FILTERS / MATCH_BY in train_lora.py
-ap.add_argument("--strategy", choices=["none", "exec", "random", "diverse"], default="none")
-ap.add_argument("--m", type=int, default=2)          # diverse only
+ap.add_argument("--strategy", choices=["none", "exec", "random", "diverse", "diverse_exec"], default="none")
+ap.add_argument("--m", type=int, default=2)          # diverse / diverse_exec only
 # random only, see train_lora.py: --match names the run to compare against (a folder in
 # adapters/, default exec, or exec_cumulative with --cumulative). Each round, random trains on as
 # many samples as that run trained on in the same round, in total or per problem. That run has
@@ -26,11 +26,15 @@ ap.add_argument("--seed", type=int, default=0)       # generation g uses seed + 
 ap.add_argument("--limit", type=int, default=None)   # first N Set B problems only, for a smoke test
 ap.add_argument("--skip_eval", action="store_true")  # stop after the pools; run eval.py later
 ap.add_argument("--cumulative", action="store_true") # carry LoRA weights over between generations
+# batch size 1 x 16 accumulation steps (same effective batch of 16) with gradient checkpointing,
+# for runs that run out of GPU memory in training, e.g. the n=10, temperature 1.1 runs
+ap.add_argument("--low_mem", action="store_true")
 args = ap.parse_args()
 if args.strategy != "random":
     if args.match or args.match_by or args.keep_frac is not None:
         sys.exit("--match, --match_by and --keep_frac only apply to --strategy random")
-    name = f"diverse{args.m}" if args.strategy == "diverse" else args.strategy
+    name = (f"diverse{args.m}" if args.strategy == "diverse" else
+            f"diverse{args.m}-exec" if args.strategy == "diverse_exec" else args.strategy)
 elif args.keep_frac is not None:
     if args.match or args.match_by:
         sys.exit("use either --keep_frac or --match/--match_by")
@@ -80,7 +84,8 @@ for g in range(args.rounds + 1):
         step("train_lora.py", "--pool", f"pools/{run}/gen{g}_setB.jsonl",
              "--strategy", args.strategy, "--out", nxt, "--seed", str(args.seed + g),
              *random_flags(g),
-             *(["--m", str(args.m)] if args.strategy == "diverse" else []),
+             *(["--m", str(args.m)] if args.strategy in ("diverse", "diverse_exec") else []),
+             *(["--bs", "1", "--grad_accum", "16", "--grad_ckpt"] if args.low_mem else []),
              *(["--resume_from", adapter] if args.cumulative and adapter else []))
 
 print(f"\n{run}: Set B pool results per generation")
