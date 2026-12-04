@@ -1,0 +1,18 @@
+{
+  "pool": "pools/random-diverse2_cumulative-problem_cumulative/gen2_setB.jsonl",
+  "strategy": "random",
+  "m": 2,
+  "match": "adapters/diverse2_cumulative/gen3",
+  "match_by": "problem",
+  "keep_frac": null,
+  "out": "adapters/random-diverse2_cumulative-problem_cumulative/gen3",
+  "resume_from": "adapters/random-diverse2_cumulative-problem_cumulative/gen2",
+  "rank": 16,
+  "epochs": 2,
+  "lr": 0.0002,
+  "bs": 8,
+  "grad_accum": 2,
+  "max_len": 1024,
+  "seed": 2,
+  "examples": 728
+}

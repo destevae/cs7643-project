@@ -1,0 +1,12 @@
+{
+  "gen": 4,
+  "adapter": "adapters/random-diverse2_cumulative-problem_cumulative/gen4",
+  "n": 5,
+  "seed": 4,
+  "problems": 364,
+  "samples": 1820,
+  "sample_pass_rate": 0.5532967032967033,
+  "problems_with_a_pass": 205,
+  "sec_per_problem": 0.09257785173562857,
+  "est_min_full_set_B": 0.5616389671961467
+}
