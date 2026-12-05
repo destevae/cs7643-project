@@ -7,15 +7,30 @@ warnings.filterwarnings("ignore", category=SyntaxWarning)
 try:
     from rapidfuzz.distance import Levenshtein
     def _lev(a, b): return Levenshtein.distance(a, b)
-except ImportError:                                   # slower pure-python fallback
+except ImportError:                                   # pure-python fallback
     def _lev(a, b):
-        prev = list(range(len(b) + 1))
-        for i, x in enumerate(a, 1):
-            cur = [i]
-            for j, y in enumerate(b, 1):
-                cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x != y)))
-            prev = cur
-        return prev[-1]
+        """Levenshtein distance by Hyyro's bit-parallel algorithm: one pass over b, using a's
+        positions as bits of a Python int, so it's fast enough to score every run without rapidfuzz."""
+        if not a: return len(b)
+        if not b: return len(a)
+        peq = {}
+        for i, c in enumerate(a):
+            peq[c] = peq.get(c, 0) | (1 << i)
+        mask, hi = (1 << len(a)) - 1, 1 << (len(a) - 1)
+        pv, mv, score = mask, 0, len(a)
+        for c in b:
+            eq = peq.get(c, 0)
+            xv = eq | mv
+            xh = (((eq & pv) + pv) ^ pv) | eq
+            ph = mv | (~(xh | pv) & mask)
+            mh = pv & xh
+            if ph & hi: score += 1
+            elif mh & hi: score -= 1
+            ph = ((ph << 1) | 1) & mask
+            mh = (mh << 1) & mask
+            pv = mh | (~(xv | ph) & mask)
+            mv = ph & xv
+        return score
 
 def _preorder(node):
     yield node
