@@ -1,0 +1,13 @@
+{
+  "gen": 4,
+  "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen4",
+  "n": 10,
+  "seed": 4,
+  "temperature": 1.1,
+  "problems": 364,
+  "samples": 3640,
+  "sample_pass_rate": 0.5145604395604395,
+  "problems_with_a_pass": 242,
+  "sec_per_problem": 0.145885115141397,
+  "est_min_full_set_B": 0.8850363651911418
+}

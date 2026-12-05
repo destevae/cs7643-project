@@ -1,0 +1,13 @@
+{
+  "gen": 0,
+  "adapter": null,
+  "n": 10,
+  "seed": 0,
+  "temperature": 1.1,
+  "problems": 364,
+  "samples": 3640,
+  "sample_pass_rate": 0.5222527472527473,
+  "problems_with_a_pass": 282,
+  "sec_per_problem": 0.26946130296686194,
+  "est_min_full_set_B": 1.634731904665629
+}

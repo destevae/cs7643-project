@@ -1,0 +1,13 @@
+{
+  "gen": 7,
+  "adapter": "adapters/soft-n10-t1.1_cumulative/gen7",
+  "n": 10,
+  "seed": 7,
+  "temperature": 1.1,
+  "problems": 364,
+  "samples": 3640,
+  "sample_pass_rate": 0.5123626373626373,
+  "problems_with_a_pass": 240,
+  "sec_per_problem": 0.1966258248130044,
+  "est_min_full_set_B": 1.1928633371988933
+}

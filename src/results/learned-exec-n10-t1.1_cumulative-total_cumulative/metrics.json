@@ -1,0 +1,167 @@
+{
+  "gen0": {
+    "adapter": null,
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5609756097560976,
+      "pass@5": 0.774390243902439
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.5056,
+      "pass@5": 0.666
+    }
+  },
+  "gen1": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen1",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5792682926829268,
+      "pass@5": 0.7682926829268293
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.514,
+      "pass@5": 0.672
+    }
+  },
+  "gen2": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen2",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5865853658536585,
+      "pass@5": 0.75
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.5116,
+      "pass@5": 0.666
+    }
+  },
+  "gen3": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen3",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5865853658536585,
+      "pass@5": 0.7560975609756098
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.5044,
+      "pass@5": 0.648
+    }
+  },
+  "gen4": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen4",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5609756097560976,
+      "pass@5": 0.7317073170731707
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.49040000000000006,
+      "pass@5": 0.638
+    }
+  },
+  "gen5": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen5",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5390243902439025,
+      "pass@5": 0.7012195121951219
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.4784,
+      "pass@5": 0.614
+    }
+  },
+  "gen6": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen6",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.525609756097561,
+      "pass@5": 0.6951219512195121
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.4692,
+      "pass@5": 0.594
+    }
+  },
+  "gen7": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen7",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5182926829268293,
+      "pass@5": 0.6646341463414634
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.45759999999999995,
+      "pass@5": 0.59
+    }
+  },
+  "gen8": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen8",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.5085365853658537,
+      "pass@5": 0.6585365853658537
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.44920000000000004,
+      "pass@5": 0.584
+    }
+  },
+  "gen9": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen9",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.46463414634146344,
+      "pass@5": 0.6097560975609756
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.43439999999999995,
+      "pass@5": 0.554
+    }
+  },
+  "gen10": {
+    "adapter": "adapters/learned-exec-n10-t1.1_cumulative-total_cumulative/gen10",
+    "n": 5,
+    "seed": 0,
+    "humaneval": {
+      "problems": 164,
+      "pass@1": 0.48414634146341456,
+      "pass@5": 0.6219512195121951
+    },
+    "mbpp_test": {
+      "problems": 500,
+      "pass@1": 0.438,
+      "pass@5": 0.558
+    }
+  }
+}

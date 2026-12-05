@@ -1,0 +1,13 @@
+{
+  "gen": 4,
+  "adapter": "adapters/random-exec-n10-t1.1_cumulative-total_cumulative/gen4",
+  "n": 10,
+  "seed": 4,
+  "temperature": 1.1,
+  "problems": 364,
+  "samples": 3640,
+  "sample_pass_rate": 0.5027472527472527,
+  "problems_with_a_pass": 252,
+  "sec_per_problem": 0.2413291662603944,
+  "est_min_full_set_B": 1.4640636086463927
+}
